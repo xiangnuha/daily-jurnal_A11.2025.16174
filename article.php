@@ -104,8 +104,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$hasilQuery = $conn->query('SELECT id, judul, isi, gambar, tanggal, username FROM article ORDER BY tanggal DESC, id DESC');
-$artikel = $hasilQuery ? $hasilQuery->fetch_all(MYSQLI_ASSOC) : [];
 $pesanStatus = [
     'tambah-sukses' => 'Artikel berhasil ditambahkan.',
     'edit-sukses' => 'Artikel berhasil diperbarui.',
@@ -127,6 +125,7 @@ unset($_SESSION['pesan_artikel']);
   <title>Kelola Artikel — NuhaRoom</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 </head>
 <body class="bg-light">
 <nav class="navbar navbar-expand-lg bg-white border-bottom">
@@ -139,9 +138,17 @@ unset($_SESSION['pesan_artikel']);
   </div>
 </nav>
 <main class="container py-5">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-    <div><p class="text-success fw-bold text-uppercase small mb-1">Daily Journal</p><h1 class="h2 mb-0">Kelola Article</h1></div>
-    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalTambah"><i class="bi bi-plus-lg"></i> Tambah Article</button>
+  <div class="mb-3"><p class="text-success fw-bold text-uppercase small mb-1">Daily Journal</p><h1 class="h2 mb-0">Kelola Article</h1></div>
+  <div class="row g-2 mb-3">
+    <div class="col-md-6">
+      <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalTambah"><i class="bi bi-plus-lg"></i> Tambah Article</button>
+    </div>
+    <div class="col-md-6">
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" id="search" class="form-control" placeholder="Ketik minimal 3 karakter untuk mencari..." autocomplete="off">
+      </div>
+    </div>
   </div>
   <?php if ($pesan !== ''): ?>
     <div class="alert <?= str_contains($status, 'gagal') || $status === 'form-kosong' ? 'alert-danger' : 'alert-success' ?> alert-dismissible fade show" role="alert">
@@ -152,20 +159,7 @@ unset($_SESSION['pesan_artikel']);
     <div class="table-responsive">
       <table class="table table-striped table-hover align-middle mb-0">
         <thead><tr><th>No.</th><th>Gambar</th><th>Judul</th><th>Isi</th><th>Tanggal</th><th>Username</th><th>Aksi</th></tr></thead>
-        <tbody>
-        <?php if (!$artikel): ?>
-          <tr><td colspan="7" class="text-center text-secondary py-4">Belum ada artikel. Klik “Tambah Article” untuk membuat artikel pertama.</td></tr>
-        <?php else: foreach ($artikel as $nomor => $row): $idArtikel = (int)$row['id']; ?>
-          <tr>
-            <td><?= $nomor + 1 ?></td>
-            <td><?php if ($row['gambar'] !== '' && is_file(__DIR__ . '/img/' . basename($row['gambar']))): ?><img src="img/<?= rawurlencode(basename($row['gambar'])) ?>" alt="Gambar artikel" style="width:72px;height:54px;object-fit:cover" class="rounded"><?php else: ?><span class="text-secondary">—</span><?php endif; ?></td>
-            <td class="fw-semibold"><?= h($row['judul']) ?></td><td><?= h(mb_strimwidth($row['isi'], 0, 90, '…')) ?></td><td><?= h($row['tanggal']) ?></td><td><?= h($row['username']) ?></td>
-            <td class="text-nowrap">
-              <button type="button" class="badge rounded-pill text-bg-success border-0" title="Edit" data-bs-toggle="modal" data-bs-target="#modalEdit<?= $idArtikel ?>"><i class="bi bi-pencil"></i></button>
-              <button type="button" class="badge rounded-pill text-bg-danger border-0" title="Hapus" data-bs-toggle="modal" data-bs-target="#modalHapus<?= $idArtikel ?>"><i class="bi bi-x-circle"></i></button>
-            </td>
-          </tr>
-        <?php endforeach; endif; ?>
+        <tbody id="result">
         </tbody>
       </table>
     </div>
@@ -186,32 +180,34 @@ unset($_SESSION['pesan_artikel']);
   </div></div>
 </div>
 
-<?php foreach ($artikel as $row): $idArtikel = (int)$row['id']; ?>
-<div class="modal fade" id="modalEdit<?= $idArtikel ?>" tabindex="-1" aria-labelledby="modalEditLabel<?= $idArtikel ?>" aria-hidden="true">
-  <div class="modal-dialog modal-lg"><div class="modal-content">
-    <div class="modal-header"><h2 class="modal-title fs-5" id="modalEditLabel<?= $idArtikel ?>">Edit Article</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
-    <form method="post" action="" enctype="multipart/form-data">
-      <div class="modal-body">
-        <input type="hidden" name="id" value="<?= $idArtikel ?>">
-        <div class="mb-3"><label class="form-label" for="judulEdit<?= $idArtikel ?>">Judul</label><input id="judulEdit<?= $idArtikel ?>" type="text" class="form-control" name="judul" value="<?= h($row['judul']) ?>" required></div>
-        <div class="mb-3"><label class="form-label" for="isiEdit<?= $idArtikel ?>">Isi</label><textarea id="isiEdit<?= $idArtikel ?>" class="form-control" name="isi" rows="5" required><?= h($row['isi']) ?></textarea></div>
-        <div class="mb-3"><label class="form-label" for="gambarEdit<?= $idArtikel ?>">Ganti gambar (opsional, maks. 500 KB)</label><input id="gambarEdit<?= $idArtikel ?>" type="file" class="form-control" name="gambar" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"></div>
-        <?php if ($row['gambar'] !== '' && is_file(__DIR__ . '/img/' . basename($row['gambar']))): ?><div class="mb-2"><span class="form-label d-block">Gambar saat ini</span><img src="img/<?= rawurlencode(basename($row['gambar'])) ?>" alt="Gambar saat ini" class="img-thumbnail" style="max-height:140px"></div><?php endif; ?>
-      </div>
-      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" name="simpan" value="1" class="btn btn-primary">Simpan Perubahan</button></div>
-    </form>
-  </div></div>
-</div>
-<div class="modal fade" id="modalHapus<?= $idArtikel ?>" tabindex="-1" aria-labelledby="modalHapusLabel<?= $idArtikel ?>" aria-hidden="true">
-  <div class="modal-dialog"><div class="modal-content">
-    <div class="modal-header"><h2 class="modal-title fs-5" id="modalHapusLabel<?= $idArtikel ?>">Konfirmasi Hapus Article</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
-    <form method="post" action="">
-      <div class="modal-body">Yakin akan menghapus artikel “<strong><?= h($row['judul']) ?></strong>”?</div>
-      <div class="modal-footer"><input type="hidden" name="id" value="<?= $idArtikel ?>"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" name="hapus" value="1" class="btn btn-danger">Hapus</button></div>
-    </form>
-  </div></div>
-</div>
-<?php endforeach; ?>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+$(document).ready(function () {
+  // tampilkan semua data saat halaman pertama dibuka
+  loadData();
+
+  // kirim keyword ke article_search.php dengan method POST,
+  // hasilnya ditampilkan di <tbody id="result">
+  function loadData(keyword) {
+    $.ajax({
+      url: "article_search.php",
+      method: "POST",
+      data: { keyword: keyword },
+      success: function (data) {
+        $("#result").html(data);
+      }
+    });
+  }
+
+  // event saat user mengetik di search box
+  $("#search").on("keyup", function () {
+    var keyword = $(this).val();
+    // request hanya jika keyword kosong atau minimal 3 karakter
+    if (keyword.length >= 3 || keyword.length === 0) {
+      loadData(keyword);
+    }
+  });
+});
+</script>
 </body>
 </html>
