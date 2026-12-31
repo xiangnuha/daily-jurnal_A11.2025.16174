@@ -25,8 +25,8 @@ Aplikasi jurnal harian berbasis PHP dan MySQL. Halaman utama menampilkan momen, 
 
 1. Salin file project ke document root server lokal PHP, misalnya `htdocs` pada XAMPP.
 2. Buat database MySQL lalu import `webdailyjurnal_a11.sql` melalui phpMyAdmin.
-3. Sesuaikan host, user, password, dan nama database di `koneksi.php` dengan konfigurasi lokal.
-4. Buka `http://localhost/webdailyjournal-A11.2025.16174/`; halaman akan mengarahkan ke login.
+3. Sesuaikan host, user : `admin `, password : `123456`, dan nama database di `koneksi.php` dengan konfigurasi lokal.
+4. Buka `http://localhost/webdailyjournal_A11.2025.16174/`; halaman akan mengarahkan ke login.
 
 ## Deploy ke InfinityFree
 
